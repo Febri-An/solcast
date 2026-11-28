@@ -1,0 +1,32 @@
+name: daily-market
+
+# Resolves yesterday's market, recycles its seed, creates the next one.
+# Markets resolve at a fixed 03:00 UTC slot; this job starts ~40 min earlier,
+# sleeps until the slot, resolves, then creates tomorrow's market.
+on:
+  schedule:
+    - cron: "20 2 * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: daily-market
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/ensure-daily-market.ts
+        env:
+          ADMIN_KEYPAIR_JSON: ${{ secrets.ADMIN_KEYPAIR_JSON }}
+          PYTH_API_KEY: ${{ secrets.PYTH_API_KEY }}
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
