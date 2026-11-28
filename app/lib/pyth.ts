@@ -35,7 +35,9 @@ async function fetchPriceUpdateDataAtTimestamp(
   feedIdHex: string,
   publishTime: number,
 ): Promise<string[]> {
-  const hermes = new HermesClient(HERMES_URL);
+  // Pyth now requires an API key for Hermes price updates (since 2026-08-26).
+  const accessToken = process.env.PYTH_API_KEY || undefined;
+  const hermes = new HermesClient(HERMES_URL, accessToken ? { accessToken } : undefined);
   const result = await hermes.getPriceUpdatesAtTimestamp(publishTime, [feedIdHex], {
     encoding: "base64",
   });
